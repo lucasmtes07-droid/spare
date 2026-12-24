@@ -1,5 +1,5 @@
 import { VersionedTransaction } from '@solana/web3.js';
-import { memosIn } from '../src/core/seal.js';
+import { sealsOf } from '../src/core/seal.js';
 import { rpcUrl } from './_lib/env.js';
 import { guarded, json, limited } from './_lib/http.js';
 
@@ -21,6 +21,6 @@ export const POST = guarded(async (request) => {
 
 function isSeal(encoded: unknown): boolean {
   try {
-    return memosIn(VersionedTransaction.deserialize(Buffer.from(String(encoded), 'base64')).message).length === 1;
+    return sealsOf(VersionedTransaction.deserialize(Buffer.from(String(encoded), 'base64')).message).length === 1;
   } catch { return false; }
 }

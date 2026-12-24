@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Request, Response } from '../core/spare.worker';
 import type { Proof, PublicKeyring } from '../core/keyring';
-import type { SchemeId } from '../core/protocol';
+import type { SchemeId } from 'spare-keys';
 
 /** One Worker per page. Secret keys exist only inside it, and die with it. */
 export function useKeyring() {

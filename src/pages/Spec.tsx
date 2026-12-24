@@ -1,7 +1,7 @@
-import { DERIVATION_MESSAGE, EMPTY_LEAF_TAG, HKDF_SALT, LEAF_TAG, MEMO_PREFIX, NODE_TAG, SCHEME_IDS, SCHEMES, emptyLeaf, toHex } from '../core/protocol';
+import { DERIVATION_MESSAGE, EMPTY_LEAF_TAG, HKDF_SALT, LEAF_TAG, MEMO_PREFIX, NODE_TAG, PUBLIC_KEY_BYTES, SCHEME_IDS, SEED_BYTES } from 'spare-keys';
 import { MEMO_PROGRAM_ID } from '../core/seal';
 import { REPO_URL } from '../config';
-import vector from '../../test/vector.json';
+import vector from '../../packages/spare-keys/test/vector.json';
 
 export function Spec() {
   return (
@@ -18,7 +18,7 @@ export function Spec() {
         <thead><tr><th>Leaf</th><th>scheme_id</th><th>Seed</th><th>Public key</th><th>Standard</th></tr></thead>
         <tbody>
           {SCHEME_IDS.map((id, i) => (
-            <tr key={id}><td>{i}</td><td>{id}</td><td>{SCHEMES[id].seedBytes} bytes</td><td>{SCHEMES[id].publicKeyBytes} bytes</td>
+            <tr key={id}><td>{i}</td><td>{id}</td><td>{SEED_BYTES[id]} bytes</td><td>{PUBLIC_KEY_BYTES[id]} bytes</td>
               <td>{['FIPS 204', 'Falcon round 3 (not FN-DSA, which is not final)', 'FIPS 205'][i]}</td></tr>
           ))}
           <tr><td>3</td><td>empty</td><td></td><td></td><td>Reserved</td></tr>
@@ -26,7 +26,7 @@ export function Spec() {
       </table>
       <p>The seed is the only input to each scheme's deterministic key generation. For SLH-DSA it is SK.seed || SK.prf || PK.seed.</p>
       <h2>4. Merkle root</h2>
-      <pre>{`leaf_i = SHA-256("${LEAF_TAG}" || scheme_id || public_key)\nleaf_3 = SHA-256("${EMPTY_LEAF_TAG}")\n       = ${toHex(emptyLeaf())}\nnode   = SHA-256("${NODE_TAG}" || left || right)\nroot   = node(node(leaf_0, leaf_1), node(leaf_2, leaf_3))`}</pre>
+      <pre>{`leaf_i = SHA-256("${LEAF_TAG}" || scheme_id || public_key)\nleaf_3 = SHA-256("${EMPTY_LEAF_TAG}")\n       = ${vector.leaves[3]}\nnode   = SHA-256("${NODE_TAG}" || left || right)\nroot   = node(node(leaf_0, leaf_1), node(leaf_2, leaf_3))`}</pre>
       <h2>5. Memo</h2>
       <pre>{`${MEMO_PREFIX}<root, 64 lowercase hex characters>`}</pre>
       <p>One instruction to <code>{MEMO_PROGRAM_ID.toBase58()}</code>. Its only account is the wallet, as a signer. The latest successful memo wins. Readers ignore instructions a wallet adds, such as a priority fee.</p>

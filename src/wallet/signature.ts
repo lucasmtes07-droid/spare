@@ -1,7 +1,7 @@
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { equalBytes } from '@noble/post-quantum/utils.js';
 import type { PublicKey } from '@solana/web3.js';
-import { DERIVATION_MESSAGE } from '../core/protocol';
+import { DERIVATION_MESSAGE } from 'spare-keys';
 
 type SignMessage = (message: Uint8Array) => Promise<Uint8Array>;
 

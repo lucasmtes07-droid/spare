@@ -1,4 +1,4 @@
-import { DERIVATION_MESSAGE, EMPTY_LEAF_TAG, HKDF_SALT, LEAF_TAG, NODE_TAG, SCHEME_IDS, formatMemo } from './protocol';
+import { DERIVATION_MESSAGE, EMPTY_LEAF_TAG, HKDF_SALT, LEAF_TAG, NODE_TAG, SCHEME_IDS, memoPayload } from 'spare-keys';
 import type { PublicKeyring } from './keyring';
 
 /** Public data only. Built field by field, so nothing else can slip in. */
@@ -9,7 +9,7 @@ export function buildExport(wallet: string, keyring: PublicKeyring, network: str
     wallet,
     network,
     root: keyring.root,
-    memo: formatMemo(keyring.root),
+    memo: memoPayload(keyring.root),
     transaction: transaction && `https://solscan.io/tx/${transaction}${network === 'devnet' ? '?cluster=devnet' : ''}`,
     publicKeys: SCHEME_IDS.map((scheme, leaf) => ({ leaf, scheme, publicKey: keyring.publicKeys[scheme] })),
     spec: {

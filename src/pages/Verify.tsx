@@ -1,20 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { PublicKey } from '@solana/web3.js';
-import { useConnection, useWallet } from '@solana/wallet-adapter-react';
+import { verifySeal, type SealReport } from 'spare-keys';
+import { useWallet } from '@solana/wallet-adapter-react';
 import { NETWORK, txUrl } from '../config';
 import { WalletBar } from '../wallet/WalletBar';
-import { findSeals, type Seal } from '../wallet/chain';
 import { signDerivationMessage } from '../wallet/signature';
 import { useKeyring } from '../wallet/useKeyring';
 import { announce } from '../live';
 import { messageOf } from '../wallet/errors';
 
 export function Verify() {
-  const { connection } = useConnection();
   const { publicKey, signMessage } = useWallet();
   const { keyring, forge, forget } = useKeyring();
   const [input, setInput] = useState('');
-  const [result, setResult] = useState<{ address: string; seals: Seal[]; complete: boolean } | null>(null);
+  const [result, setResult] = useState<SealReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const connected = publicKey?.toBase58();
@@ -28,10 +26,8 @@ export function Verify() {
     e.preventDefault();
     void act(async () => {
       setResult(null); forget();
-      let wallet: PublicKey;
-      try { wallet = new PublicKey(input.trim()); } catch { throw new Error('This is not a Solana address.'); }
-      const found = await findSeals(connection, wallet);
-      setResult({ address: wallet.toBase58(), ...found });
+      const found = await verifySeal(input.trim(), { network: NETWORK, rpcUrl: '/api/rpc' });
+      setResult(found);
       if (found.seals[0]) void announce(found.seals[0].signature); // Repairs the feed if it missed this seal.
     });
   };

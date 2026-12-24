@@ -1,8 +1,5 @@
-import { PublicKey, type Connection, type Transaction } from '@solana/web3.js';
-import { buildSealTransaction, readSeal } from '../core/seal';
-import { MEMO_PREFIX } from '../core/protocol';
-
-export type Seal = { root: string; signature: string; blockTime: number | null };
+import type { Connection, PublicKey, Transaction } from '@solana/web3.js';
+import { buildSealTransaction } from '../core/seal';
 
 const BASE_FEE_LAMPORTS = 5000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -27,32 +24,4 @@ export async function sealRoot(
     if (height > lastValidBlockHeight) throw new Error('The transaction expired before it was confirmed. Check your wallet history, then try again.');
     await sleep(1500);
   }
-}
-
-const UNSUPPORTED_TRANSACTION_VERSION = -32015;
-const PAGE = 1000;
-const MAX_PAGES = 5;
-
-/** Reads a wallet's seals from chain, newest first. `complete` is false if its history is longer than we scan. */
-export async function findSeals(connection: Connection, wallet: PublicKey): Promise<{ seals: Seal[]; complete: boolean }> {
-  const seals: Seal[] = [];
-  let before: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const batch = await connection.getSignaturesForAddress(wallet, { limit: PAGE, before }, 'confirmed');
-    for (const s of batch) {
-      if (s.err || !s.memo?.includes(MEMO_PREFIX)) continue;
-      const tx = await connection
-        .getTransaction(s.signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 })
-        .catch((e: { code?: number }) => {
-          // Seals are legacy transactions. Without this, anyone could block a lookup by naming the wallet in a newer format.
-          if (e.code === UNSUPPORTED_TRANSACTION_VERSION) return null;
-          throw e;
-        });
-      const root = tx && readSeal(tx, wallet);
-      if (root) seals.push({ root, signature: s.signature, blockTime: s.blockTime ?? null });
-    }
-    if (batch.length < PAGE) return { seals, complete: true };
-    before = batch[batch.length - 1].signature;
-  }
-  return { seals, complete: false };
 }

@@ -1,4 +1,4 @@
-import type { SchemeId } from './core/protocol';
+import type { SchemeId } from 'spare-keys';
 
 /** What the page says about each scheme. Kept apart from the cryptography, which only the Worker needs. */
 export const STATIONS: { id: SchemeId; label: string; line: string }[] = [

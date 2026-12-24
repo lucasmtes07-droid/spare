@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import vector from '../../test/vector.json';
+import vector from '../../packages/spare-keys/test/vector.json';
 import { PlateStill } from '../bench/PlateStill';
 import { DemoNotice, Workbench } from '../bench/Workbench';
 import { useBench } from '../bench/useBench';

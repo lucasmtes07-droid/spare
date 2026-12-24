@@ -3,7 +3,7 @@ import { DemoNotice, Workbench } from '../bench/Workbench';
 import { useBench } from '../bench/useBench';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { Link } from 'react-router-dom';
-import { DERIVATION_MESSAGE, formatMemo } from '../core/protocol';
+import { DERIVATION_MESSAGE, memoPayload } from 'spare-keys';
 import { buildExport } from '../core/export';
 import { NETWORK, save, shareUrl, txUrl } from '../config';
 import { WalletBar } from '../wallet/WalletBar';
@@ -98,7 +98,7 @@ export function Make() {
             {demo && <button onClick={restart}>Now make the real one with your wallet</button>}
             {!demo && !sealed && <>
               <p><strong>This transaction only writes a memo. It cannot move your funds. Fee: ~0.000005 SOL.</strong> Your wallet may add a small priority fee.</p>
-              <blockquote data-testid="memo">{formatMemo(keyring.root)}</blockquote>
+              <blockquote data-testid="memo">{memoPayload(keyring.root)}</blockquote>
               <button disabled={busy} onClick={seal}>Seal on Solana</button>
             </>}
             {sealed && <>

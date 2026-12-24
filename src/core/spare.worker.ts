@@ -1,6 +1,6 @@
 import { randomBytes } from '@noble/hashes/utils.js';
 import { Keyring, type Proof, type PublicKeyring } from './keyring';
-import { SCHEME_IDS, type SchemeId } from './protocol';
+import { SCHEME_IDS, type SchemeId } from 'spare-keys';
 
 export type Request =
   | { type: 'forge'; signature: Uint8Array }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Response } from '../core/spare.worker';
-import type { SchemeId } from '../core/protocol';
+import type { SchemeId } from 'spare-keys';
 
 const RUNS = 3;
 /** Average key generation time in this browser, over three throwaway runs in a Worker once the page has settled. */
