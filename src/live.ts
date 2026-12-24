@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 
 export type SealRecord = { wallet: string; root: string; signature: string; time: number };
-export type Live = { count: number; latest: SealRecord[] };
+/** `count` is null while no database is connected. */
+export type Live = { count: number | null; latest: SealRecord[] };
 
 /** Polls the feed while the tab is visible. `null`: not loaded yet. `'down'`: never loaded. */
 export function useLive(): Live | null | 'down' {

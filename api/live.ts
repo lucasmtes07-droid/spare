@@ -2,10 +2,11 @@ import { Connection } from '@solana/web3.js';
 import { sealsIn } from '../src/core/seal.js';
 import { NETWORK, rpcUrl } from './_lib/env.js';
 import { guarded, json, limited } from './_lib/http.js';
-import { store } from './_lib/store.js';
+import { hasDatabase, store } from './_lib/store.js';
 
+/** `count: null` means that no database is connected, so nobody can say how many. Never sent as 0. */
 export const GET = guarded(async () =>
-  json({ network: NETWORK, ...(await store().live(12)) }, 200, { 'cache-control': 'public, max-age=0, s-maxage=4, stale-while-revalidate=20' }));
+  process.env.VERCEL && !hasDatabase() ? json({ network: NETWORK, count: null, latest: [] }) : json({ network: NETWORK, ...(await store().live(12)) }, 200, { 'cache-control': 'public, max-age=0, s-maxage=4, stale-while-revalidate=20' }));
 
 /** Body: { signature }. Nothing the caller says is trusted: wallet, root and time are read from chain. */
 export const POST = guarded(async (request) => {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { loop, reduced } from './loop';
 
 /** Three keys, one per scheme. Origin is the eyelet; each key hangs down along -y. */
 const DEPTH = 0.13;
@@ -125,8 +126,10 @@ function environment(renderer: THREE.WebGLRenderer, look: Look) {
   pmrem.dispose();
   return t;
 }
+let worn: THREE.Texture | undefined;
 /** Fine wear, so the metal is not a perfect mirror. Seeded: identical on every load. */
 function wear() {
+  if (worn) return worn;
   const c = document.createElement('canvas'); c.width = c.height = 512;
   const g = c.getContext('2d')!; g.fillStyle = '#909090'; g.fillRect(0, 0, 512, 512);
   let n = 7; const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
@@ -135,14 +138,16 @@ function wear() {
     const x = rnd() * 512, y = rnd() * 512, a = rnd() * 6.3, l = rnd() * 70;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
   }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.6, 0.6); return t;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.6, 0.6); return (worn = t);
 }
 
 export type Placement = { x: number; y: number; scale: number };
 
 export function stage(canvas: HTMLCanvasElement, look: Look) {
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const phone = innerWidth < 760;
+  // A software renderer is too slow for this: refuse it, and the still image takes over.
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, failIfMajorPerformanceCaveat: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.75 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.VSMShadowMap;
@@ -152,18 +157,24 @@ export function stage(canvas: HTMLCanvasElement, look: Look) {
   camera.position.z = 22;
   const sun = new THREE.DirectionalLight('#ffffff', 1.4);
   sun.position.set(-5, 6, 9); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 10; sun.shadow.blurSamples = 25; sun.shadow.bias = -0.0005;
+  sun.shadow.mapSize.setScalar(phone ? 1024 : 2048); sun.shadow.radius = phone ? 5 : 10; sun.shadow.blurSamples = phone ? 12 : 25; sun.shadow.bias = -0.0005;
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 });
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.ShadowMaterial({ opacity: look.shadow }));
   wall.position.z = -0.95; wall.receiveShadow = true;
   scene.add(sun, wall);
-  return { renderer, scene, camera };
+  return { renderer, scene, camera, sun };
 }
 export const metal = (color: string, look: Look, extra: THREE.MeshStandardMaterialParameters = {}) =>
   new THREE.MeshStandardMaterial({ color, metalness: 1, roughness: look.roughness, roughnessMap: wear(), ...extra });
 
-/** Hangs the three keys. `place` maps the canvas size to a position, in fractions of the canvas, and a scale. */
-export function hangKeyring(canvas: HTMLCanvasElement, look: Look, place: (w: number, h: number) => Placement) {
+/** Position in fractions of the canvas, and scale: --kx, --ky and --ks in the theme, shared with the still image. */
+const placed = (canvas: HTMLCanvasElement): Placement => {
+  const css = getComputedStyle(canvas), read = (n: string) => Number(css.getPropertyValue(n));
+  return { x: read('--kx'), y: read('--ky'), scale: read('--ks') };
+};
+
+/** Hangs the three keys. */
+export function hangKeyring(canvas: HTMLCanvasElement, look: Look, slow?: () => void) {
   const { renderer, scene, camera } = stage(canvas, look);
   const root = new THREE.Group(), RING = 1.15;
   const ring = new THREE.Mesh(new THREE.TorusGeometry(RING, 0.05, 20, 140), metal(look.ring, look));
@@ -188,18 +199,17 @@ export function hangKeyring(canvas: HTMLCanvasElement, look: Look, place: (w: nu
     const x = (e.clientX / innerWidth) * 2 - 1;
     pointer.vx += x - pointer.x; pointer.x = x; pointer.y = (e.clientY / innerHeight) * 2 - 1;
   };
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = reduced();
   if (!still) addEventListener('pointermove', onMove);
 
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-    const viewH = 2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360), p = place(w, h);
+    const viewH = 2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360), p = placed(canvas);
     root.position.set((p.x - 0.5) * viewH * camera.aspect, (0.5 - p.y) * viewH, 0);
     root.scale.setScalar(p.scale);
-    if (still) draw(1.4, 0);
+    draw(1.4, 0);
   };
-  let last = 0;
   const draw = (t: number, dt: number) => {
     for (const k of keys) {
       k.speed += (-k.swing * 14 - k.speed * 1.5) * dt + pointer.vx * 0.55;
@@ -209,13 +219,13 @@ export function hangKeyring(canvas: HTMLCanvasElement, look: Look, place: (w: nu
       k.pivot.rotation.x = pointer.y * 0.07;
     }
     pointer.vx = 0;
+    const follow = Math.min(1, dt * 3);
+    root.rotation.y += (pointer.x * 0.1 - root.rotation.y) * follow; root.rotation.x += (pointer.y * 0.05 - root.rotation.x) * follow;
     renderer.render(scene, camera);
   };
   const watch = new ResizeObserver(resize); watch.observe(canvas); resize();
-  const tick = (ms: number) => { const t = ms / 1000; draw(t, Math.min(t - last, 0.03)); last = t; };
-  const seen = new IntersectionObserver(([e]) => { if (!still) renderer.setAnimationLoop(e.isIntersecting ? tick : null); });
-  seen.observe(canvas);
-  return () => { renderer.setAnimationLoop(null); seen.disconnect(); watch.disconnect(); removeEventListener('pointermove', onMove); renderer.dispose(); };
+  const stop = still ? () => {} : loop(renderer, draw, slow);
+  return { render: () => draw(1.4, 0), dispose: () => { stop(); watch.disconnect(); removeEventListener('pointermove', onMove); renderer.dispose(); } };
 }
 
 export const PLATE_FONT = '"Commit Mono"';

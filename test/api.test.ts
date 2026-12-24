@@ -70,12 +70,12 @@ describe('POST /api/rpc', () => {
     expect((await rpc.POST(post('x'.repeat(5000)))).status).toBe(413);
     expect(upstream).not.toHaveBeenCalled();
   });
-  it('works on Vercel without a database, while the feed says it is down', async () => {
+  it('works on Vercel without a database, and never reports a count it does not know', async () => {
     delete (globalThis as { spareStore?: unknown }).spareStore;
     vi.stubEnv('VERCEL', '1');
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect((await rpc.POST(post({ method: 'getBalance' }))).status).toBe(200);
-    expect((await live.GET(new Request('http://x'))).status).toBe(503);
+    expect(await (await live.GET(new Request('http://x'))).json()).toMatchObject({ count: null, latest: [] });
     log.mockRestore(); vi.unstubAllEnvs();
   });
   it('hides the upstream error', async () => {
