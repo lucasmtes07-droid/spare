@@ -9,6 +9,7 @@ export function useKeyring() {
   const abort = useRef<((e: Error) => void) | null>(null);
   const [timings, setTimings] = useState<Partial<Record<SchemeId, number>>>({});
   const [keyring, setKeyring] = useState<PublicKeyring | null>(null);
+  const [measures, setMeasures] = useState<Partial<Record<SchemeId, Proof>>>({});
   const [proofs, setProofs] = useState<Proof[]>([]);
 
   const forget = useCallback(() => {
@@ -16,7 +17,7 @@ export function useKeyring() {
     worker.current = null;
     abort.current?.(new Error('Keys forgotten.'));
     abort.current = null;
-    setKeyring(null); setProofs([]); setTimings({});
+    setKeyring(null); setProofs([]); setTimings({}); setMeasures({});
   }, []);
   useEffect(() => forget, [forget]);
 
@@ -27,6 +28,7 @@ export function useKeyring() {
       abort.current = reject;
       w.onmessage = ({ data }: MessageEvent<Response>) => {
         if (data.type === 'key') setTimings((t) => ({ ...t, [data.id]: data.ms }));
+        if (data.type === 'measure') setMeasures((m) => ({ ...m, [data.proof.id]: data.proof }));
         if (data.type === 'proof') setProofs((p) => [...p, data.proof]);
         if (data.type === 'error') reject(new Error(data.message));
         if (data.type === until) resolve(data);
@@ -46,10 +48,19 @@ export function useKeyring() {
     return done.keyring;
   }, [forget, run]);
 
+  /** A throwaway keyring from random bytes made inside the Worker. */
+  const demo = useCallback(async () => {
+    forget();
+    const done = await run({ type: 'demo' }, [], 'forged');
+    if (done.type !== 'forged') throw new Error('Unexpected worker reply');
+    setKeyring(done.keyring);
+    return done.keyring;
+  }, [forget, run]);
+
   const prove = useCallback(async () => {
     setProofs([]);
     await run({ type: 'prove' }, [], 'proved');
   }, [run]);
 
-  return { keyring, timings, proofs, forge, prove, forget };
+  return { keyring, timings, measures, proofs, forge, demo, prove, forget };
 }

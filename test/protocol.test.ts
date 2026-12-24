@@ -4,8 +4,7 @@ import { hexToBytes } from '@noble/hashes/utils.js';
 import { Keyring } from '../src/core/keyring';
 import {
   DERIVATION_MESSAGE, SCHEMES, SCHEME_IDS, deriveMasterSeed, deriveSchemeSeed, emptyLeaf,
-  formatMemo, generateKeyPair, leafHash, parseMemo, toHex, type SchemeId,
-} from '../src/core/protocol';
+  formatMemo, generateKeyPair, leafHash, parseMemo, toHex, type SchemeId, nodeHash } from '../src/core/protocol';
 import kat from './keygen-kat.json';
 import vector from './vector.json';
 
@@ -42,6 +41,9 @@ describe('fixed vector: wallet seed 01×32', () => {
     const ring = new Keyring();
     const a = ring.forge(walletSign());
     expect(ring.forge(walletSign())).toEqual(a);
+    expect(a.tree.leaves).toHaveLength(4);
+    const [l, r] = a.tree.nodes.map((h) => Uint8Array.from(Buffer.from(h, 'hex')));
+    expect(toHex(nodeHash(l, r))).toBe(a.root);
     expect(a.root).toBe(vector.root);
     const leaves = SCHEME_IDS.map((id) => {
       expect(sha(hexToBytes(a.publicKeys[id])).toString('hex')).toBe(vector.publicKeySha256[id]);
