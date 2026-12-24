@@ -13,7 +13,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "simulate": "vitest run --config vitest.live.config.ts",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "stills": "node scripts/stills.mjs",
+    "devices": "node scripts/devices.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

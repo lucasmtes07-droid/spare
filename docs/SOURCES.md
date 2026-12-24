@@ -12,3 +12,4 @@ Checked on 2026-12-24. Recheck before launch: the roadmap changed twice in Decem
 | Registry is not live | No source says it is live. Repository status: "demo", not audited, no program ID. | Repository README |
 | Post-quantum signatures on mainnet in February 2027, ML-DSA-44 first | Confirmed as a target | [Solana, 17 Dec 2026](https://solana.com/news/solana-accelerates-post-quantum-roadmap-to-february-including-consensus) (read through search results: the page refused direct access); Triton; Helius |
 | No quantum computer can break Solana today | Confirmed | Anza post ("does not exist yet"); Helius |
+| 8 KB transactions in January 2027 | A target. SIMD-0742 is still a draft | [Triton](https://blog.triton.one/post-quantum-solana-at-triton-december-2026-update/); [SIMD-0742](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0742-increase-txv1-size-limit.md) |

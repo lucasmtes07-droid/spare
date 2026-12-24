@@ -41,5 +41,19 @@ Not done
 - No Upstash yet: the feed and the counter say they are unavailable. Seals and /verify work through the public devnet RPC.
 - `uuid` is pinned to 11 under `rpc-websockets`: version 14 crashes Vercel functions.
 
+## v2: the post-quantum locksmith's workshop (2026-12-24)
+Done
+- One WebGL scene (`src/scene/workshop.ts`) for the front-page bench and /make: moulds, pour, press, engraved plate.
+- Demo key without a wallet: 64 random bytes made in the Worker follow the same path as a wallet signature.
+- Every size and time shown is measured. The Merkle tree shows the real hashes.
+- Still images rendered from the same scenes (`npm run stills`). They stay if WebGL is missing, emulated, slow, lost, or later than 3 s.
+- Wallet code loads only on /make and /verify. First script: 92 kB gzip, was 253 kB.
+- `npm run devices`: mobile load time, then the demo in Chrome, WebKit and iPhone-sized WebKit, with and without WebGL.
+
+Known limits
+- No database connected online, so the counter says so. It never shows a 0 it cannot know.
+- 31 March 2027 is Anza's deadline for "Phase 1, securing assets", not a confirmed registry date. SIMD-0742 (8 KB) is a draft.
+- Not tried on a physical iPhone: Xcode is not installed here, so WebKit stood in.
+
 ## Next
 Step 3: admin, hourly snapshots, CSV, /payouts. Then preview deployment and the `v1-spare` tag.

@@ -11,6 +11,8 @@ npm install
 npm run dev        # devnet. Open /make?burner for a throwaway in-memory wallet
 npm test           # fixed vectors, Merkle root, memo, transaction, export
 npm run simulate   # runs the exact transaction through the real Memo Program; sends nothing
+npm run devices    # mobile load time, then Chrome and WebKit with and without WebGL
+npm run stills     # renders the fallback images again, after a change to a scene
 npm run e2e        # full path in Chrome, with a simulated chain
 npm run build
 ```

@@ -34,6 +34,17 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'
 let failed = 0;
 const check = (name, ok) => { console.log(ok ? 'ok  ' : 'FAIL', name); if (!ok) failed++; };
 try {
+  // 1. The demo: no wallet, no call to our API with data, nothing stored.
+  const d = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(), calls = [];
+  d.setDefaultTimeout(20000);
+  d.on('pageerror', (e) => check(`demo page error: ${e.message}`, false));
+  d.on('request', (r) => { if (r.method() !== 'GET') calls.push(r.url()); });
+  await d.goto(base); await d.getByRole('button', { name: 'Forge a demo key' }).click(); await d.getByRole('button', { name: 'Skip the show' }).click();
+  await d.getByRole('button', { name: 'Prove it' }).click(); await d.getByText('With one bit').waitFor();
+  check('demo: three valid proofs', (await d.locator('.stations .valid').count()) === 3);
+  check('demo: the tree ends in the root', /^[0-9a-f]{64}$/.test(await d.locator('.top-root').textContent()));
+  check('demo: nothing sent, nothing stored', calls.length === 0 && (await d.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length)) === 0);
+  check('with no seals the counter says 0', await d.getByRole('heading', { name: '0 wallets have a spare key' }).isVisible());
   const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   p.setDefaultTimeout(20000);
   p.on('pageerror', (e) => check(`page error: ${e.message}`, false));
@@ -49,7 +60,12 @@ try {
   check('one transaction, holding only the memo shown', chain.size === 1 && [...chain.values()].every(({ tx }) => tx.message.compiledInstructions.length === 1 && String(Buffer.from(tx.message.compiledInstructions[0].data)) === memo));
   check('the sealed root is the one shown', memo === `SPARE:v1:${root}`);
   check('the X link carries the root', decodeURIComponent(await p.getByRole('link', { name: 'Post on X' }).getAttribute('href')).includes(`${root.slice(0, 4)}…${root.slice(-4)}`));
-  await p.waitForTimeout(1800); await shot('desktop-make-7-sealed');
+  // 2. The front page, open all along in another tab, receives the seal.
+  await d.getByRole('heading', { name: '1 wallet has a spare key' }).waitFor();
+  check('the seal arrives live, and its tag falls', (await d.locator('.terminal li.fresh').count()) === 1);
+  await d.locator(`.latest [aria-label$="${root}"]`).first().waitFor(); check('the plate is engraved again with the new root', true);
+  if (out) { await d.locator('.latest').scrollIntoViewIfNeeded(); await d.waitForTimeout(600); await d.screenshot({ path: `${out}/desktop-live-plate.png` }); await d.locator('.log').scrollIntoViewIfNeeded(); await d.waitForTimeout(400); await d.screenshot({ path: `${out}/desktop-log.png` }); }
+  await p.bringToFront(); await p.waitForTimeout(1200); await shot('desktop-make-7-sealed');
   const [card] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Save the image' }).click()]);
   if (out) await card.saveAs(`${out}/share-card.png`);
   check('the share card is a PNG', card.suggestedFilename().endsWith('.png'));
@@ -66,9 +82,9 @@ try {
   await shot('desktop-verify-match');
   await p.getByRole('link', { name: 'SPARE', exact: true }).click();
   await p.getByRole('heading', { name: '1 wallet has a spare key' }).waitFor();
-  check('the seal is in the live feed', (await p.locator('.tally li').count()) === 1);
+  check('the seal is in the live feed', (await p.locator('.terminal li').count()) === 1);
   const stored = await p.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]));
   check('the browser stores only the wallet name', stored === '[{"walletName":"\\"Burner Wallet\\""},{},""]');
-  if (out) { await p.addStyleTag({ content: '.top span{display:none}' }); await p.setViewportSize({ width: 1200, height: 630 }); await p.mouse.move(600, 620); await p.waitForTimeout(1500); await p.screenshot({ path: 'public/og.png' }); }
+  if (out) { await p.addStyleTag({ content: '.top span,.telemetry{display:none!important}' }); await p.setViewportSize({ width: 1200, height: 630 }); await p.mouse.move(600, 620); await p.waitForTimeout(1500); await p.screenshot({ path: 'public/og.png' }); }
 } catch (e) { check(e.message.split('\n')[0], false); } finally { await browser.close(); await server.close(); node.close(); }
 process.exit(failed ? 1 : 0);
