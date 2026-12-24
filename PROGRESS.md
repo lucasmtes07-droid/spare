@@ -23,5 +23,10 @@ Known limits, for step 2 and 3
 - A memo does not prove key possession: anyone can publish any root. Affects the counter and "Armed".
 - The public mainnet RPC is not suitable for browsers. Mainnet needs the Helius proxy in /api.
 
+## Step 2: design directions (2026-12-24), awaiting a choice
+- Corrected bio approved.
+- Two mock-ups in `design/` (a: steel wall, b: the vault), captures in `design/captures/`. Shared 3D keys in `src/scene/keys.ts`.
+- The mock-ups use sample feed data. The site must only show real data.
+
 ## Next
 Step 2: two design directions as captures, then the site. Step 3: admin and payouts.
