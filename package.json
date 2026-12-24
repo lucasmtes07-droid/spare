@@ -42,5 +42,10 @@
     "typescript": "^5.9.3",
     "vite": "^8.4.6",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "rpc-websockets": {
+      "uuid": "^11.1.1"
+    }
   }
 }
