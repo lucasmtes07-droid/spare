@@ -5,7 +5,7 @@
 import { Connection, PublicKey, VersionedTransaction, clusterApiUrl } from '@solana/web3.js';
 import { expect, it } from 'vitest';
 import { MEMO_PROGRAM_ID, buildSealTransaction } from '../src/core/seal';
-import vector from './vector.json';
+import vector from '../packages/spare-keys/test/vector.json';
 
 it.concurrent.each(['devnet', 'mainnet-beta'] as const)('%s', async (cluster) => {
   const c = new Connection(clusterApiUrl(cluster), 'confirmed');

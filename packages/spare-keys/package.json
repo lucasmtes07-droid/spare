@@ -1,0 +1,24 @@
+{
+  "name": "spare-keys",
+  "version": "0.1.0",
+  "description": "Derive three post-quantum key pairs from one Ed25519 wallet signature, commit to them in a 32-byte Merkle root, and read SPARE seals from Solana.",
+  "license": "MIT",
+  "author": "SPARE",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }, "./package.json": "./package.json" },
+  "bin": { "spare-keys": "dist/cli.js" },
+  "files": ["dist", "src", "LICENSE", "README.md"],
+  "engines": { "node": ">=20.19" },
+  "keywords": ["post-quantum", "solana", "ml-dsa", "falcon", "slh-dsa", "merkle"],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.1",
+    "@noble/post-quantum": "0.8.1"
+  }
+}
