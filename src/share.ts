@@ -9,7 +9,7 @@ export async function shareCard(root: string): Promise<Blob> {
   const plate = await showPlate(metalCanvas, VAULT, root, [-0.22, -0.08], 26);
   const out = document.createElement('canvas'); out.width = W; out.height = H;
   const g = out.getContext('2d')!;
-  g.fillStyle = '#1c1e1f'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#161311'; g.fillRect(0, 0, W, H);
   plate.engrave(root); // Render and copy in the same task: WebGL clears its buffer afterwards.
   g.drawImage(metalCanvas, 0, 128, W, 480);
   plate.dispose();
