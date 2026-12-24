@@ -33,8 +33,13 @@ Done
 
 Not done
 - A real seal on devnet, then mainnet, with Phantom, Solflare or Backpack.
-- Upstash and Helius have not been tried with real accounts. Not deployed.
+- Upstash and Helius have not been tried with real accounts. 
 - "Armed", the day's fees and the token address: step 3. The page says they are not open.
+
+## Online (2026-12-24)
+- https://spare-amber-two.vercel.app, Vercel project `spare`, on devnet. Deploy with `vercel deploy --prod`.
+- No Upstash yet: the feed and the counter say they are unavailable. Seals and /verify work through the public devnet RPC.
+- `uuid` is pinned to 11 under `rpc-websockets`: version 14 crashes Vercel functions.
 
 ## Next
 Step 3: admin, hourly snapshots, CSV, /payouts. Then preview deployment and the `v1-spare` tag.
