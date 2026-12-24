@@ -1,0 +1,6 @@
+docs
+.claude
+scripts
+node_modules
+dist
+.env*

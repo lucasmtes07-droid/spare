@@ -70,6 +70,14 @@ describe('POST /api/rpc', () => {
     expect((await rpc.POST(post('x'.repeat(5000)))).status).toBe(413);
     expect(upstream).not.toHaveBeenCalled();
   });
+  it('works on Vercel without a database, while the feed says it is down', async () => {
+    delete (globalThis as { spareStore?: unknown }).spareStore;
+    vi.stubEnv('VERCEL', '1');
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect((await rpc.POST(post({ method: 'getBalance' }))).status).toBe(200);
+    expect((await live.GET(new Request('http://x'))).status).toBe(503);
+    log.mockRestore(); vi.unstubAllEnvs();
+  });
   it('hides the upstream error', async () => {
     upstream.mockRejectedValue(new Error('https://x/?api-key=SECRET failed'));
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});

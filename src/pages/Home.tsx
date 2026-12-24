@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { short, txUrl } from '../config';
+import { REPO_URL, short, txUrl } from '../config';
 import { ago, useLive } from '../live';
 import vector from '../../test/vector.json';
 
@@ -94,7 +94,7 @@ const FAQ: [string, React.ReactNode][] = [
   ['Can another site steal my spare keys?', 'Yes, if you sign the same message there. Only sign it on this site.'],
   ['Will Solana use these keys?', 'No. The official registry derives its keys and its root in another way. SPARE shows the idea with real cryptography.'],
   ['What about the official registry?', 'When it opens, register through your own wallet. We will link to the official path here.'],
-  ['Is it audited?', 'No. Unaudited code. Open source. Use at your own risk.'],
+  ['Is it audited?', REPO_URL ? 'No. Unaudited code. Open source. Use at your own risk.' : 'No. Unaudited code, and the source is not public yet. Use at your own risk.'],
 ];
 
 function Facts() {

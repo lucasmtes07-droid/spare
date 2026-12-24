@@ -44,7 +44,7 @@ function App({ extraWallets }: { extraWallets: Adapter[] }) {
           </Routes>
           <footer>
             <p>Not the official PQ Key Registry. Not affiliated with Solana, Anza or the Solana Foundation.</p>
-            <p>Unaudited code. {REPO_URL ? <a href={REPO_URL}>Open source.</a> : 'Open source.'} Use at your own risk. SPARE does not protect your funds, and never asks for a seed phrase or a private key.</p>
+            <p>Unaudited code. {REPO_URL ? <a href={REPO_URL}>Open source.</a> : 'The source is not public yet.'} Use at your own risk. SPARE does not protect your funds, and never asks for a seed phrase or a private key.</p>
             <p>Memecoin for fun. Not a security product. No financial advice.</p>
           </footer>
         </BrowserRouter>

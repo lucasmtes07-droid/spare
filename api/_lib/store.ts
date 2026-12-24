@@ -51,11 +51,16 @@ export class MemoryStore implements Store {
   }
 }
 
+const credentials = () => ({
+  url: process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL,
+  token: process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN,
+});
+export const hasDatabase = () => { const { url, token } = credentials(); return Boolean(url && token); };
+
 const shared = globalThis as { spareStore?: Store };
 export function store(): Store {
   if (shared.spareStore) return shared.spareStore;
-  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  const { url, token } = credentials();
   if (url && token) return (shared.spareStore = new UpstashStore(new Redis({ url, token })));
   // A deployment without a database must say so, not count seals in a memory that vanishes.
   if (process.env.VERCEL) throw new Error('Upstash is not configured');
