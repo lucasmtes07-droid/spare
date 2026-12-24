@@ -6,6 +6,7 @@ import { WalletBar } from '../wallet/WalletBar';
 import { findSeals, type Seal } from '../wallet/chain';
 import { signDerivationMessage } from '../wallet/signature';
 import { useKeyring } from '../wallet/useKeyring';
+import { announce } from '../live';
 import { messageOf } from '../wallet/errors';
 
 export function Verify() {
@@ -29,7 +30,9 @@ export function Verify() {
       setResult(null); forget();
       let wallet: PublicKey;
       try { wallet = new PublicKey(input.trim()); } catch { throw new Error('This is not a Solana address.'); }
-      setResult({ address: wallet.toBase58(), ...(await findSeals(connection, wallet)) });
+      const found = await findSeals(connection, wallet);
+      setResult({ address: wallet.toBase58(), ...found });
+      if (found.seals[0]) void announce(found.seals[0].signature); // Repairs the feed if it missed this seal.
     });
   };
   const rebuild = () => act(async () => {
@@ -40,8 +43,8 @@ export function Verify() {
   const latest = result?.seals[0];
   const owner = !!result && connected === result.address;
   return (
-    <main>
-      <h1>Verify a seal</h1>
+    <main className="page">
+      <h1>Verify a seal.</h1>
       <form onSubmit={lookup}>
         <label>Wallet address ({NETWORK})<input value={input} onChange={(e) => setInput(e.target.value)} spellCheck={false} autoComplete="off" /></label>
         <button disabled={busy || !input.trim()}>Read the chain</button>
@@ -50,12 +53,19 @@ export function Verify() {
       {latest && (
         <section>
           <p>Latest root<br /><code data-testid="chain-root">{latest.root}</code></p>
-          <p><a href={txUrl(latest.signature)}>Transaction</a>{latest.blockTime && ` · ${new Date(latest.blockTime * 1000).toISOString()}`} · {result!.seals.length} seal(s) found</p>
+          <p>
+            {latest.blockTime ? `Sealed on ${new Date(latest.blockTime * 1000).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}. ` : ''}
+            <a href={txUrl(latest.signature)}>See the transaction</a>
+            {result!.seals.length > 1 && `. This wallet has sealed ${result!.seals.length} times. The latest counts.`}
+          </p>
           <h2>Is this your wallet?</h2>
-          <WalletBar />
           {connected && !owner && <p>The connected wallet is not the one above.</p>}
-          <button disabled={!owner || busy} onClick={rebuild}>Sign again and compare</button>
-          {keyring && owner && <p data-testid="match">{keyring.root === latest.root ? 'Match ✓' : 'No match ✗'}<br /><code>{keyring.root}</code></p>}
+          {owner && <button disabled={busy} onClick={rebuild}>Sign again and compare</button>}
+          {keyring && owner && <>
+            <p className="verdict" data-testid="match">{keyring.root === latest.root ? 'Match ✓' : 'No match'}</p>
+            <p>Your keys give <code>{keyring.root}</code></p>
+          </>}
+          <WalletBar />
         </section>
       )}
       {error && <p role="alert">{error}</p>}

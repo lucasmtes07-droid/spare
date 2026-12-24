@@ -19,10 +19,15 @@ export function WalletBar() {
   };
 
   if (connected && publicKey) {
-    return <p>Connected: <code>{publicKey.toBase58()}</code> <button onClick={() => void disconnect()}>Disconnect</button></p>;
+    return (
+      <div className="wallet">
+        <p>Connected: <code>{publicKey.toBase58()}</code></p>
+        <button className="plain" onClick={() => void disconnect()}>Disconnect</button>
+      </div>
+    );
   }
   return (
-    <div>
+    <div className="wallet">
       {ready.map(({ adapter }) => (
         <button key={adapter.name} disabled={connecting} onClick={() => choose(adapter.name)}>
           Connect {adapter.name}

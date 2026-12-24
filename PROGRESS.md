@@ -23,10 +23,18 @@ Known limits, for step 2 and 3
 - A memo does not prove key possession: anyone can publish any root. Affects the counter and "Armed".
 - The public mainnet RPC is not suitable for browsers. Mainnet needs the Helius proxy in /api.
 
-## Step 2: design directions (2026-12-24), awaiting a choice
-- Corrected bio approved.
-- Two mock-ups in `design/` (a: steel wall, b: the vault), captures in `design/captures/`. Shared 3D keys in `src/scene/keys.ts`.
-- The mock-ups use sample feed data. The site must only show real data.
+## Step 2: the site (2026-12-24)
+Done
+- Direction B, "the vault", chosen. Corrected bio approved.
+- Front page, /make (forge, merge, engraving, ring), /verify, /spec, X card.
+- /api/live: the feed. A seal is stored only after the server reads it from chain. /api/rpc: relay that passes only our calls.
+- `npm run e2e`: the full path in a real browser, with the real /api and a simulated chain.
+- Captures in `docs/captures/`. The sealed, verify and share-card ones come from the simulated chain.
+
+Not done
+- A real seal on devnet, then mainnet, with Phantom, Solflare or Backpack.
+- Upstash and Helius have not been tried with real accounts. Not deployed.
+- "Armed", the day's fees and the token address: step 3. The page says they are not open.
 
 ## Next
-Step 2: two design directions as captures, then the site. Step 3: admin and payouts.
+Step 3: admin, hourly snapshots, CSV, /payouts. Then preview deployment and the `v1-spare` tag.

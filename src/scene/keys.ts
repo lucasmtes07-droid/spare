@@ -51,7 +51,7 @@ function bit(bottom: number, cuts: number[], width = 0.46, step = 0.115) {
 }
 
 /** ML-DSA: the bow is a skewed lattice. */
-function latticeKey() {
+export function latticeKey() {
   const side = 1.16, n = 4, gap = 0.085, cell = (side - gap * (n + 1)) / n, h = side / 2, r = 0.12;
   const s = new THREE.Shape().moveTo(-h + r, -h).lineTo(h - r, -h).quadraticCurveTo(h, -h, h, -h + r).lineTo(h, h - r).quadraticCurveTo(h, h, h - r, h)
     .lineTo(-h + r, h).quadraticCurveTo(-h, h, -h, h - r).lineTo(-h, -h + r).quadraticCurveTo(-h, -h, -h + r, -h);
@@ -66,27 +66,23 @@ function latticeKey() {
 }
 
 /** Falcon: the bow holds a binary tree, eight leaves on the rim. */
-function treeKey() {
-  const cy = -0.95, R = 0.72, parts: THREE.BufferGeometry[] = [annulus(0.2, 0.11, -0.08), annulus(R, R - 0.1, cy)];
-  // A radial tree: the root near the centre, each level one step closer to the rim.
-  const angle = (i: number) => Math.PI * (1.13 - (1.26 * i) / 7);
-  const at = (a: number, r: number): [number, number] => [Math.cos(a) * r, cy - 0.12 + Math.sin(a) * r];
-  const onRim = (a: number): [number, number] => [Math.cos(a) * (R - 0.06), cy + Math.sin(a) * (R - 0.06)];
-  const grow = (lo: number, hi: number, depth: number): [number, number] => {
-    const a = angle((lo + hi - 1) / 2);
-    if (hi - lo === 1) return onRim(a);
-    const me = at(a, [0, 0.27, 0.5][depth]), mid = (lo + hi) / 2;
-    parts.push(new THREE.CylinderGeometry(0.075 - depth * 0.012, 0.075 - depth * 0.012, DEPTH + 0.08, 24).rotateX(Math.PI / 2).translate(me[0], me[1], 0));
-    for (const [from, to] of [[lo, mid], [mid, hi]]) {
-      const [x, y] = grow(from, to, depth + 1);
-      parts.push(bar(me[0], me[1], x, y, [0.07, 0.05, 0.034][depth]));
-    }
-    return me;
+export function treeKey() {
+  const cy = -1.0, R = 0.8, parts: THREE.BufferGeometry[] = [annulus(0.2, 0.11, -0.08), annulus(R, R - 0.1, cy)];
+  // A small tree in a ring: one trunk, three forks, eight leaves.
+  const levels = [-0.4, -0.12, 0.13], widths = [0.1, 0.075, 0.055, 0.042], leafX = (i: number) => -0.525 + 0.15 * i;
+  const grow = (lo: number, hi: number, depth: number, fromX: number, fromY: number) => {
+    const x = (leafX(lo) + leafX(hi - 1)) / 2;
+    const y = cy + (depth === 3 ? 0.5 - x * x * 0.75 : levels[depth] - x * x * 0.3);
+    const joint = depth === 3 ? 0.068 : widths[depth] * 0.62;
+    parts.push(bar(fromX, fromY, x, y, widths[depth]));
+    parts.push(new THREE.SphereGeometry(joint, 24, 16).scale(1, 1, depth === 3 ? 1.25 : 1.5).translate(x, y, 0));
+    if (depth === 3) return;
+    const mid = (lo + hi) / 2;
+    grow(lo, mid, depth + 1, x, y); grow(mid, hi, depth + 1, x, y);
   };
-  const [x, y] = grow(0, 8, 0);
-  parts.push(bar(0, cy - R + 0.05, x, y, 0.09));
+  grow(0, 8, 0, 0, cy - R + 0.05);
   parts.forEach((g) => dome(g, cy));
-  return merge([...parts, shank(-1.64, -3.95), bit(-3.95, [0.12, 0, 0.2, 0.2, 0.06, 0, 0.14], 0.42)]);
+  return merge([...parts, shank(-1.76, -3.95), bit(-3.95, [0.12, 0, 0.2, 0.2, 0.06, 0, 0.14], 0.42)]);
 }
 
 class Stadium extends THREE.Curve<THREE.Vector3> {
@@ -107,7 +103,7 @@ const link = (r: number, straight: number, wire: number, y: number, turned: bool
 };
 
 /** SLH-DSA: a chain of hashes, each link held by the one before. */
-function chainKey() {
+export function chainKey() {
   const parts: THREE.BufferGeometry[] = [annulus(0.2, 0.11, -0.08), link(0.46, 0.34, 0.085, -0.9, false)];
   let y = -1.72;
   for (let i = 0; i < 5; i++, y -= 0.385) parts.push(link(0.135, 0.2, 0.055, y, i % 2 === 0));
@@ -144,7 +140,7 @@ function wear() {
 
 export type Placement = { x: number; y: number; scale: number };
 
-function stage(canvas: HTMLCanvasElement, look: Look) {
+export function stage(canvas: HTMLCanvasElement, look: Look) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -163,7 +159,7 @@ function stage(canvas: HTMLCanvasElement, look: Look) {
   scene.add(sun, wall);
   return { renderer, scene, camera };
 }
-const metal = (color: string, look: Look, extra: THREE.MeshStandardMaterialParameters = {}) =>
+export const metal = (color: string, look: Look, extra: THREE.MeshStandardMaterialParameters = {}) =>
   new THREE.MeshStandardMaterial({ color, metalness: 1, roughness: look.roughness, roughnessMap: wear(), ...extra });
 
 /** Hangs the three keys. `place` maps the canvas size to a position, in fractions of the canvas, and a scale. */
@@ -216,37 +212,59 @@ export function hangKeyring(canvas: HTMLCanvasElement, look: Look, place: (w: nu
     renderer.render(scene, camera);
   };
   const watch = new ResizeObserver(resize); watch.observe(canvas); resize();
-  if (!still) renderer.setAnimationLoop((ms) => { const t = ms / 1000; draw(t, Math.min(t - last, 0.03)); last = t; });
-  return () => { renderer.setAnimationLoop(null); watch.disconnect(); removeEventListener('pointermove', onMove); renderer.dispose(); };
+  const tick = (ms: number) => { const t = ms / 1000; draw(t, Math.min(t - last, 0.03)); last = t; };
+  const seen = new IntersectionObserver(([e]) => { if (!still) renderer.setAnimationLoop(e.isIntersecting ? tick : null); });
+  seen.observe(canvas);
+  return () => { renderer.setAnimationLoop(null); seen.disconnect(); watch.disconnect(); removeEventListener('pointermove', onMove); renderer.dispose(); };
 }
 
+export const PLATE_FONT = '"Commit Mono"';
+const PLATE = { w: 7.6, h: 3.3 };
+
 /** The plate the keys become: the 32-byte root, engraved in four rows of sixteen. */
-export async function showPlate(canvas: HTMLCanvasElement, look: Look, rootHex: string, font: string, tilt: [number, number]) {
-  await document.fonts.load(`100px ${font}`);
-  const { renderer, scene, camera } = stage(canvas, look);
-  const W = 7.6, H = 3.3, r = 0.22, h = H / 2, w = W / 2;
+export async function makePlate(look: Look) {
+  await document.fonts.load(`100px ${PLATE_FONT}`);
+  const { w: W, h: H } = PLATE, r = 0.22, h = H / 2, w = W / 2;
   const s = new THREE.Shape().moveTo(-w + r, -h).lineTo(w - r, -h).quadraticCurveTo(w, -h, w, -h + r).lineTo(w, h - r).quadraticCurveTo(w, h, w - r, h)
     .lineTo(-w + r, h).quadraticCurveTo(-w, h, -w, h - r).lineTo(-w, -h + r).quadraticCurveTo(-w, -h, -w + r, -h);
   s.holes.push(new THREE.Path().absarc(-w + 0.42, h - 0.42, 0.17, 0, Math.PI * 2, true) as THREE.Path);
-  const text = (ink: string, ground: string) => {
-    const c = document.createElement('canvas'); c.width = 2280; c.height = 990;
-    const g = c.getContext('2d')!; g.fillStyle = ground; g.fillRect(0, 0, c.width, c.height);
-    g.fillStyle = ink; g.font = `172px ${font}`; g.textBaseline = 'middle';
-    rootHex.match(/.{16}/g)!.forEach((row, i) => [...row].forEach((ch, j) => g.fillText(ch, 330 + j * 111, 185 + i * 207)));
-    const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
+  const canvas = document.createElement('canvas'); canvas.width = 1520; canvas.height = 660;
+  const g = canvas.getContext('2d')!, map = new THREE.CanvasTexture(canvas), bumpMap = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = bumpMap.anisotropy = 8;
+  const at = (i: number) => ({ x: 220 + (i % 16) * 74, y: 123 + Math.floor(i / 16) * 138 });
+  /** Engraves the first `count` characters. */
+  const engrave = (root: string, count = root.length) => {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height);
+    g.fillStyle = '#2b2b2b'; g.font = `115px ${PLATE_FONT}`; g.textBaseline = 'middle';
+    for (let i = 0; i < count; i++) { const p = at(i); g.fillText(root[i], p.x, p.y); }
+    map.needsUpdate = bumpMap.needsUpdate = true;
   };
-  const map = text('#4b4b4b', '#ffffff'); map.colorSpace = THREE.SRGBColorSpace;
+  engrave('');
   const body = new THREE.ExtrudeGeometry(s, { ...bevel, depth: 0.16 });
   const uv = body.attributes.uv, pos = body.attributes.position;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + w) / W, (pos.getY(i) + h) / H);
   dome(body, 0, 0.07);
-  const plain = metal(look.key, look);
-  const mesh = new THREE.Mesh(body, [metal(look.key, look, { map, bumpMap: text('#000', '#fff'), bumpScale: 9, roughnessMap: null, roughness: look.roughness * 0.75 }), plain]);
-  mesh.castShadow = true; mesh.rotation.set(tilt[0], tilt[1], 0); scene.add(mesh);
-  const resize = () => {
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-    camera.aspect = canvas.clientWidth / canvas.clientHeight;
-    camera.position.z = Math.max(9.6, 21 / camera.aspect); camera.updateProjectionMatrix(); renderer.render(scene, camera);
-  };
-  new ResizeObserver(resize).observe(canvas); resize();
+  const face = metal(look.key, look, { map, bumpMap, bumpScale: 7, roughnessMap: null, roughness: look.roughness * 0.75 });
+  const mesh = new THREE.Mesh(body, [face, metal(look.key, look)]);
+  mesh.castShadow = true;
+  /** Where character `i` sits, in the plate's own space. */
+  const spot = (i: number) => { const p = at(i); return new THREE.Vector3((p.x + 32) / canvas.width * W - w, h - (p.y / canvas.height) * H, 0.24); };
+  return { mesh, engrave, spot, hole: new THREE.Vector3(-w + 0.42, h - 0.42, 0.08), materials: mesh.material as THREE.MeshStandardMaterial[] };
 }
+
+/** A still plate. Returns a function that engraves another root. */
+export async function showPlate(canvas: HTMLCanvasElement, look: Look, root: string, tilt: [number, number], distance = 21) {
+  const { renderer, scene, camera } = stage(canvas, { ...look, shadow: 0 });
+  const plate = await makePlate(look);
+  plate.engrave(root); plate.mesh.rotation.set(tilt[0], tilt[1], 0); scene.add(plate.mesh);
+  const render = () => {
+    renderer.setSize(canvas.clientWidth || canvas.width, canvas.clientHeight || canvas.height, false);
+    camera.aspect = canvas.width / canvas.height;
+    camera.position.z = Math.max(9.6, distance / camera.aspect); camera.updateProjectionMatrix(); renderer.render(scene, camera);
+  };
+  const watch = new ResizeObserver(render); watch.observe(canvas); render();
+  return { engrave: (r: string) => { plate.engrave(r); render(); }, dispose: () => { watch.disconnect(); renderer.dispose(); } };
+}
+
+/** The vault: steel keys, one brass ring, on carbon. */
+export const VAULT: Look = { key: '#aab2b6', ring: '#c4913a', roughness: 0.3, light: 1, ambient: 0.16, shadow: 0.45 };

@@ -8,9 +8,10 @@ Unaudited code. Use at your own risk. SPARE does not protect your funds.
 
 ```sh
 npm install
-npm run dev        # devnet. Add ?burner to the URL for a throwaway in-memory wallet
+npm run dev        # devnet. Open /make?burner for a throwaway in-memory wallet
 npm test           # fixed vectors, Merkle root, memo, transaction, export
 npm run simulate   # runs the exact transaction through the real Memo Program; sends nothing
+npm run e2e        # full path in Chrome, with a simulated chain
 npm run build
 ```
 

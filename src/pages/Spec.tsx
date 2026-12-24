@@ -5,8 +5,8 @@ import vector from '../../test/vector.json';
 
 export function Spec() {
   return (
-    <main>
-      <h1>SPARE v1 specification</h1>
+    <main className="page">
+      <h1>The spec, version 1.</h1>
       <p>All strings are UTF-8 without a terminator. <code>||</code> is concatenation. Hashes are SHA-256.</p>
       <h2>1. Message</h2>
       <pre>{DERIVATION_MESSAGE}</pre>
