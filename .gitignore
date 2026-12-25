@@ -1,4 +1,6 @@
 node_modules
+.claude
+PROGRESS.md
 dist
 public/pkg
 .env

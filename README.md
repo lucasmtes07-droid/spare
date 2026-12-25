@@ -28,9 +28,8 @@ Every release adds an entry to `content/changelog.md` and changes `version` in `
 |---|---|
 | `VITE_SOLANA_NETWORK` | `mainnet-beta` for mainnet. Default: devnet |
 | `HELIUS_API_KEY` or `SOLANA_RPC_URL` | Private RPC endpoint, server side only |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash database for the counter and the log |
-| `VITE_REPO_URL` | Repository behind every GitHub link. Default: `repository` in the package. Empty hides the links |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Upstash database for the counter and the log |
+| `VITE_REPO_URL` | Repository behind every GitHub link. Default: `repository` in the package |
 | `VITE_ON_NPM` | `1` once `spare-keys` is on npm. Shows the npm link and the short install command |
-| `VITE_TOKEN_ADDRESS` | Address shown on `/token` |
 
 MIT licence.

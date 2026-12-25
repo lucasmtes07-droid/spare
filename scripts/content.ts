@@ -20,7 +20,7 @@ export type Page = {
 /** Facts of this deployment. The npm and GitHub links appear only once they exist. */
 export function site() {
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || 'spare-amber-two.vercel.app';
-  const onNpm = process.env.VITE_ON_NPM === '1', repo = process.env.VITE_REPO_URL ?? pkg.repository.url.replace(/^git\+|\.git$/g, '');
+  const onNpm = process.env.VITE_ON_NPM === '1', repo = process.env.VITE_REPO_URL || pkg.repository.url.replace(/^git\+|\.git$/g, '');
   const file = `/pkg/${pkg.name}-${pkg.version}.tgz`;
   return { onNpm, repo, file, install: onNpm ? pkg.name : `https://${host}${file}`, packageVersion: pkg.version };
 }
