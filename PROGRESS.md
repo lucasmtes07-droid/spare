@@ -55,5 +55,18 @@ Known limits
 - 31 March 2027 is Anza's deadline for "Phase 1, securing assets", not a confirmed registry date. SIMD-0742 (8 KB) is a draft.
 - Not tried on a physical iPhone: Xcode is not installed here, so WebKit stood in.
 
+## v3: product first (2026-12-25)
+Done
+- `spare-keys` package and CLI. One source of truth: the Worker, the API and the site use it.
+- Product, app, docs with search, research, changelog, status and token pages. `/make`, `/verify` and `/spec` redirect.
+- Tests check constants, sizes, links and code extracts of the documentation against the code.
+- The token appears only on `/token`, with one link in the footer.
+
+Known limits
+- `spare-keys` is not on npm: the owner must log in and publish. Until then the site serves the package file at `/pkg/`,
+  and tells people not to install the bare name, which anyone could register.
+- The repository is not public yet, so "Source" leads to the SDK page.
+- SPARE roots do not include the wallet address, unlike the official registry. The docs say so.
+
 ## Next
-Step 3: admin, hourly snapshots, CSV, /payouts. Then preview deployment and the `v1-spare` tag.
+Step 3: admin, hourly snapshots, CSV, /payouts. 
