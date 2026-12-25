@@ -1,6 +1,6 @@
 {
   "framework": "vite",
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!api/|pkg/).*)", "destination": "/index.html" }],
   "headers": [
     {
       "source": "/(.*)",

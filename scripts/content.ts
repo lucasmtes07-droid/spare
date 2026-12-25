@@ -46,7 +46,7 @@ export const highlight = (code: string, lang = '') => (!/^(ts|js)$/.test(lang) ?
   : code.split(/(\/\/.*|'[^'\n]*'|"[^"\n]*")/).map((part, i) => (i % 2 ? `<span class="${part.startsWith('//') ? 'rem' : 'str'}">${escape(part)}</span>` : escape(part))).join(''));
 
 export const codeBlock = (code: string, lang?: string) =>
-  `<div class="code"><button type="button" data-copy>Copy</button><pre tabindex="0"><code>${highlight(code, lang)}</code></pre></div>`;
+  `<div class="code${/^(ts|js)$/.test(lang ?? '') ? '' : ' wrap'}"><button type="button" data-copy>Copy</button><pre tabindex="0"><code>${highlight(code, lang)}</code></pre></div>`;
 
 export function compile(source: string): Page {
   const [, front, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(source)!;

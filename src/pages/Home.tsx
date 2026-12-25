@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import derive from '../../content/snippets/derive.ts?code';
+import prove from '../../content/snippets/prove.ts?code';
+import seal from '../../content/snippets/seal.ts?code';
 import vector from '../../packages/spare-keys/test/vector.json';
 import { PlateStill } from '../bench/PlateStill';
 import { DemoNotice, Workbench } from '../bench/Workbench';
@@ -9,16 +12,18 @@ import { REPO_URL, short, txUrl } from '../config';
 import { ago, useLive, type Live } from '../live';
 import { useScene } from '../scene/useScene';
 import { STATIONS } from '../schemes';
+import { useTitle } from '../shell/Shell';
 
 export function Home() {
+  useTitle('');
   const live = useLive();
   return (
     <main>
       <Hero live={live} />
-      <LatestPlate live={live} />
       <DemoBench />
+      <HowItWorks />
+      <LatestPlate live={live} />
       <WorkshopLog live={live} />
-      <Facts />
     </main>
   );
 }
@@ -40,9 +45,8 @@ function Hero({ live }: { live: Feed }) {
           Make your post-quantum spare keys today. <i>ML-DSA-44</i> + <i>Falcon-512</i> + <i>SLH-DSA-128s</i>, derived from a single
           wallet signature, sealed in one <i>32-byte</i> Merkle root. A working demo, not the official registry.
         </p>
-        <Link className="button" to="/make">Make my spare key</Link>
+        <Link className="button" to="/app">Make my spare key</Link>
         <Telemetry live={live} />
-        <p className="address">$SPARE address <code>Coming</code></p>
       </div>
     </header>
   );
@@ -81,7 +85,7 @@ function LatestPlate({ live }: { live: Feed }) {
         {status !== 'live' && <PlateStill root={root} cut={cut} />}
         <canvas ref={canvas} className={status === 'live' ? 'live' : ''} role="img" aria-label={`A steel plate engraved with the root ${root}`} />
       </div>
-      <figcaption>{newest ? <>The latest root, sealed by <code>{short(newest.wallet, 3, 3)}</code></> : <>The test root from <Link to="/spec">the spec</Link>. The first real seal takes its place.</>}</figcaption>
+      <figcaption>{newest ? <>The latest root, sealed by <code>{short(newest.wallet, 3, 3)}</code></> : <>The test root from <Link to="/docs/key-derivation#test-vector">the docs</Link>. The first real seal takes its place.</>}</figcaption>
     </figure>
   );
 }
@@ -106,7 +110,7 @@ function DemoBench() {
           {phase === 'ready' && <>
             <div className="actions">
             <button disabled={proving} onClick={() => { setProving(true); void attempt(bench.prove()).then(() => setProving(false)); }}>{proving ? 'Signing' : proofs.length ? 'Prove it again' : 'Prove it'}</button>
-            <Link className="button second" to="/make">Now make the real one with your wallet</Link>
+            <Link className="button second" to="/app">Now make the real one with your wallet</Link>
             </div>
             <button className="plain" onClick={forge}>Forge another</button>
           </>}
@@ -130,8 +134,8 @@ function WorkshopLog({ live }: { live: Feed }) {
         : <h2><b>{count.toLocaleString('en')}</b> {count === 1 ? 'wallet has' : 'wallets have'} a spare key</h2>}
       <div className="terminal">
         <h3>Workshop log</h3>
-        {count === null && live !== null && <p>Seals still work, and <Link to="/verify">Verify</Link> reads them from chain.</p>}
-        {count !== null && seals.length === 0 && <p>No seals yet. <Link to="/make">Make the first one</Link>.</p>}
+        {count === null && live !== null && <p>Seals still work, and <Link to="/app/verify">Verify</Link> reads them from chain.</p>}
+        {count !== null && seals.length === 0 && <p>No seals yet. <Link to="/app">Make the first one</Link>.</p>}
         <ol>{seals.map((s) => (
           <li key={s.signature} className={known.current?.has(s.signature) ? '' : 'fresh'}><a href={txUrl(s.signature)}>
             <span className="tag" aria-hidden="true" /><span><b>{short(s.wallet, 3, 3)}</b> sealed a spare key, root <b>{short(s.root)}</b></span><time dateTime={new Date(s.time * 1000).toISOString()}>{ago(s.time)}</time>
@@ -143,65 +147,22 @@ function WorkshopLog({ live }: { live: Feed }) {
   );
 }
 
-const ANZA = 'https://www.anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era';
-const SOLANA = 'https://solana.com/news/solana-accelerates-post-quantum-roadmap-to-february-including-consensus';
-const TRITON = 'https://blog.triton.one/post-quantum-solana-at-triton-december-2026-update/';
-const SIMD = 'https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0742-increase-txv1-size-limit.md';
-const REGISTRY = 'https://github.com/solana-program/pq-key-registry';
-
-const FAQ: [string, React.ReactNode][] = [
-  ['Can this touch my funds?', 'No. You sign a text message, then a transaction that holds one memo. SPARE never asks for a seed phrase or a private key.'],
-  ['Where are my private keys?', 'In your browser’s memory, until you close the page. They are never stored or sent. Sign the same message again to rebuild them.'],
-  ['Why sign the message twice?', 'Your keys come from your signature. The second one checks that your wallet always gives the same signature, so that you can rebuild them later.'],
-  ['Can another site steal my spare keys?', 'Yes, if you sign the same message there. Only sign it on this site.'],
-  ['Will Solana use these keys?', 'No. The official registry derives its keys and its root in another way. SPARE shows the idea with real cryptography.'],
-  ['What about the official registry?', 'When it opens, register through your own wallet. We will link to the official path here.'],
-  ['Is it audited?', REPO_URL ? 'No. Unaudited code. Open source. Use at your own risk.' : 'No. Unaudited code. Use at your own risk.'],
+const STEPS: [string, string, string, string, string][] = [
+  ['Derive', 'One signature, three key pairs. Each scheme gets its own seed, and the private keys never leave the browser.', derive, '/docs/key-derivation', 'Key derivation'],
+  ['Seal', 'Three public keys become 32 bytes. Your wallet writes them to Solana in one memo that moves no funds.', seal, '/docs/memo-format', 'Memo format'],
+  ['Prove', 'Sign the same message again and the same keys come back. Each one signs a challenge that anyone can check.', prove, '/docs/verify', 'Verify a seal'],
 ];
 
-const TIMELINE: [string, string, React.ReactNode, [string, string][]][] = [
-  ['2026-12-03', '3 December 2026', 'Anza describes a registry that ties a wallet to post-quantum backup keys.', [['Anza', ANZA]]],
-  ['2027-01', 'January 2027', 'Target for 8 KB transactions, with room for larger signatures. The proposal is still a draft.', [['Triton', TRITON], ['SIMD-0742', SIMD]]],
-  ['2027-02', 'February 2027', <>Target for post-quantum signatures on mainnet, <i>ML-DSA-44</i> first.</>, [['Solana', SOLANA]]],
-  ['2027-03-31', '31 March 2027', 'Anza’s deadline for “securing assets”, its first phase. The registry code is public, marked as a demo, with no confirmed mainnet date.', [['Anza', ANZA], ['Registry code', REGISTRY]]],
-];
-
-const Rivets = () => <><i className="rivet" /><i className="rivet" /><i className="rivet" /><i className="rivet" /></>;
-
-function Facts() {
+function HowItWorks() {
   return (
-    <>
-      <section className="pair">
-        <div className="slab"><Rivets />
-          <h2>What it is</h2>
-          <p>Three real post-quantum key pairs, made in your browser.</p>
-          <p>One root, written to Solana in a memo.</p>
-          <p>Keys you can rebuild with the same wallet.</p>
+    <section className="how" aria-label="How it works">
+      {STEPS.map(([title, text, code, to, link]) => (
+        <div key={title}>
+          <div><h2>{title}</h2><p>{text}</p><p><Link to={to}>{link}</Link></p></div>
+          <div dangerouslySetInnerHTML={{ __html: code }} />
         </div>
-        <div className="slab dark"><Rivets />
-          <h2>What it isn’t</h2>
-          <p>Not the official PQ Key Registry.</p>
-          <p>Not a shield. Your funds are no safer today.</p>
-          <p>Not an emergency. No quantum computer can break Solana today.</p>
-        </div>
-      </section>
-      <section className="why">
-        <h2>Why now</h2>
-        <ol>{TIMELINE.map(([iso, date, text, links]) => (
-          <li key={iso}><h3><time dateTime={iso}>{date}</time></h3><p>{text}</p><p>{links.map(([n, u]) => <a key={n} href={u}>{n}</a>)}</p></li>
-        ))}</ol>
-      </section>
-      <section className="coin">
-        <div className="slab brass"><Rivets />
-          <h2>$SPARE</h2>
-          <p>$SPARE is a memecoin about spare keys. Hold enough of it and seal a key with the same wallet, and that wallet is Armed. Armed wallets share part of the creator fees in SOL, by average balance, and those fees can be zero.</p>
-        </div>
-        <p className="quiet">Armed opens when the token address is published on this page.</p>
-      </section>
-      <section className="faq">
-        <h2>Questions</h2>
-        <div>{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
-      </section>
-    </>
+      ))}
+      <p className="built">Built on <a href="https://github.com/paulmillr/noble-post-quantum">@noble/post-quantum</a> · <a href="https://github.com/solana-program/memo">Solana Memo Program</a> · <Link to="/docs/merkle-commitment">SHA-256 Merkle tree</Link> · {REPO_URL ? <a href={REPO_URL}>open source</a> : <Link to="/docs/sdk#source">MIT-licensed package</Link>}</p>
+    </section>
   );
 }

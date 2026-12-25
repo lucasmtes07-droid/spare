@@ -19,6 +19,7 @@ export function Workbench({ bench, children }: { bench: Bench; children: ReactNo
   return (
     <div className={`workbench ${phase}`}>
       <div className="orders">{children}</div>
+      <div className="show">
       <div className="floor">
         <canvas ref={scene.canvas} className={scene.status === 'live' ? 'live' : ''} role="img" aria-label="Three iron moulds on a workbench: a lattice, a tree and a chain." />
         {scene.status !== 'live' && <div className="stills" aria-hidden="true">
@@ -69,6 +70,7 @@ export function Workbench({ bench, children }: { bench: Bench; children: ReactNo
           {rows > 2 && <><Wires from={[2, 6]} to={[4, 4]} /><p className="top-root"><code>{keyring.root}</code></p></>}
         </figure>}
       </div>}
+      </div>
     </div>
   );
 }

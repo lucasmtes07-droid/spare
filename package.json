@@ -11,7 +11,7 @@
   },
   "scripts": {
     "postinstall": "npm run build -w spare-keys",
-    "dev": "npm run build -w spare-keys && vite",
+    "dev": "npm run pack:site && vite",
     "typecheck": "tsc --noEmit",
     "test": "npm run build -w spare-keys && vitest run",
     "pack:site": "mkdir -p public/pkg && npm pack -w spare-keys --pack-destination public/pkg",
