@@ -39,7 +39,7 @@ try {
   d.setDefaultTimeout(20000);
   d.on('pageerror', (e) => check(`demo page error: ${e.message}`, false));
   d.on('request', (r) => { if (r.method() !== 'GET') calls.push(r.url()); });
-  await d.goto(base); await d.getByRole('button', { name: 'Forge a demo key' }).click(); await d.getByRole('button', { name: 'Skip the show' }).click();
+  await d.goto(base); await d.locator('.hero').waitFor(); await d.getByRole('button', { name: 'Forge a demo key' }).click(); await d.getByRole('button', { name: 'Skip the show' }).click();
   await d.getByRole('button', { name: 'Prove it' }).click(); await d.getByText('With one bit').waitFor();
   check('demo: three valid proofs', (await d.locator('.stations .valid').count()) === 3);
   check('demo: the tree ends in the root', /^[0-9a-f]{64}$/.test(await d.locator('.top-root').textContent()));
@@ -49,13 +49,13 @@ try {
   p.setDefaultTimeout(20000);
   p.on('pageerror', (e) => check(`page error: ${e.message}`, false));
   const shot = (n) => out && p.screenshot({ path: `${out}/${n}.png` });
-  await p.goto(`${base}/make?burner`);
+  await p.goto(`${base}/app?burner`);
   await p.getByRole('button', { name: /Burner/ }).click();
-  await p.getByRole('button', { name: 'Make my spare key' }).click();
+  await p.getByRole('button', { name: 'Derive my keys' }).click();
   await p.getByRole('button', { name: 'Skip the show' }).click();
   const memo = await p.getByTestId('memo').textContent();
   await p.getByRole('button', { name: 'Seal on Solana' }).click();
-  await p.getByRole('heading', { name: 'Sealed.' }).waitFor();
+  await p.getByRole('heading', { name: 'Sealed', exact: true }).waitFor();
   const root = await p.getByTestId('root').textContent();
   check('one transaction, holding only the memo shown', chain.size === 1 && [...chain.values()].every(({ tx }) => tx.message.compiledInstructions.length === 1 && String(Buffer.from(tx.message.compiledInstructions[0].data)) === memo));
   check('the sealed root is the one shown', memo === `SPARE:v1:${root}`);
@@ -65,15 +65,16 @@ try {
   check('the seal arrives live, and its tag falls', (await d.locator('.terminal li.fresh').count()) === 1);
   await d.locator(`.latest [aria-label$="${root}"]`).first().waitFor(); check('the plate is engraved again with the new root', true);
   if (out) { await d.locator('.latest').scrollIntoViewIfNeeded(); await d.waitForTimeout(600); await d.screenshot({ path: `${out}/desktop-live-plate.png` }); await d.locator('.log').scrollIntoViewIfNeeded(); await d.waitForTimeout(400); await d.screenshot({ path: `${out}/desktop-log.png` }); }
-  await p.bringToFront(); await p.waitForTimeout(1200); await shot('desktop-make-7-sealed');
+  await p.bringToFront(); await p.waitForTimeout(1200); await shot('desktop-app-4-sealed');
   const [card] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Save the image' }).click()]);
   if (out) await card.saveAs(`${out}/share-card.png`);
   check('the share card is a PNG', card.suggestedFilename().endsWith('.png'));
-  const [file] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Download public keys' }).click()]);
+  const [file] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export public keys' }).click()]);
   let json = ''; for await (const c of await file.createReadStream()) json += c;
   const data = JSON.parse(json);
   check('the export has the root and the transaction', data.root === root && data.transaction.includes([...chain.keys()][0]));
   // Inside the app, so that the burner wallet survives.
+  check('the app shows the wallet, and the result links to Solscan', /Burner Wallet connected/.test(await p.getByTestId('connection').textContent()) && (await p.getByRole('link', { name: 'on Solscan' }).getAttribute('href')).startsWith(`https://solscan.io/tx/${[...chain.keys()][0]}`));
   await p.getByRole('link', { name: 'Verify', exact: true }).click();
   await p.getByRole('textbox').fill(data.wallet); await p.getByRole('button', { name: 'Read the chain' }).click();
   check('verify reads the root from chain', (await p.getByTestId('chain-root').textContent()) === root);
@@ -83,8 +84,15 @@ try {
   await p.getByRole('link', { name: 'SPARE', exact: true }).click();
   await p.getByRole('heading', { name: '1 wallet has a spare key' }).waitFor();
   check('the seal is in the live feed', (await p.locator('.terminal li').count()) === 1);
+  await p.getByRole('link', { name: 'Status' }).first().click(); await p.getByText('Answering').waitFor();
+  check('status: RPC, last seal and count come from the chain', /at block 100/.test(await p.getByTestId('rpc').textContent()) && /Wallets with a seal\s*1/.test(await p.locator('.status dl').innerText()));
+  await p.goto(`${base}/docs`); await p.getByRole('heading', { name: 'Overview' }).waitFor(); await p.keyboard.press('/'); await p.keyboard.type('empty leaf'); await p.keyboard.press('Enter');
+  await p.waitForURL('**/docs/merkle-commitment#the-empty-leaf'); check('docs: search opens the right section', true);
+  for (const [from, to] of [['make', 'app'], ['verify', 'app/verify'], ['spec', 'docs/key-derivation']]) { await p.goto(`${base}/${from}`); await p.waitForURL(`${base}/${to}`); }
+  check('old addresses still work', true);
+  await p.goto(base); await p.locator('.hero').waitFor();
   const stored = await p.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]));
   check('the browser stores only the wallet name', stored === '[{"walletName":"\\"Burner Wallet\\""},{},""]');
-  if (out) { await p.addStyleTag({ content: '.top span,.telemetry{display:none!important}' }); await p.setViewportSize({ width: 1200, height: 630 }); await p.mouse.move(600, 620); await p.waitForTimeout(1500); await p.screenshot({ path: 'public/og.png' }); }
+  if (out) { await p.addStyleTag({ content: '.top,.telemetry{display:none!important}' }); await p.setViewportSize({ width: 1200, height: 630 }); await p.mouse.move(600, 620); await p.waitForTimeout(1500); await p.screenshot({ path: 'public/og.png' }); }
 } catch (e) { check(e.message.split('\n')[0], false); } finally { await browser.close(); await server.close(); node.close(); }
 process.exit(failed ? 1 : 0);
