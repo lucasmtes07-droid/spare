@@ -7,7 +7,7 @@ import { DERIVATION_MESSAGE, MEMO_PROGRAM } from 'spare-keys';
 const root = new URL('..', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
 const vector = JSON.parse(read('packages/spare-keys/test/vector.json'));
-const pkg = JSON.parse(read('packages/spare-keys/package.json')) as { name: string; version: string };
+const pkg = JSON.parse(read('packages/spare-keys/package.json')) as { name: string; version: string; repository: { url: string } };
 
 export type Heading = { id: string; text: string };
 export type Page = {
@@ -20,7 +20,7 @@ export type Page = {
 /** Facts of this deployment. The npm and GitHub links appear only once they exist. */
 export function site() {
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || 'spare-amber-two.vercel.app';
-  const onNpm = process.env.VITE_ON_NPM === '1', repo = process.env.VITE_REPO_URL || '';
+  const onNpm = process.env.VITE_ON_NPM === '1', repo = process.env.VITE_REPO_URL ?? pkg.repository.url.replace(/^git\+|\.git$/g, '');
   const file = `/pkg/${pkg.name}-${pkg.version}.tgz`;
   return { onNpm, repo, file, install: onNpm ? pkg.name : `https://${host}${file}`, packageVersion: pkg.version };
 }

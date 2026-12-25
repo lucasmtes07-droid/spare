@@ -11,6 +11,7 @@ summary: Every version of SPARE, newest first.
 - New documentation, with search, and three research articles.
 - The sealing app has its own page, with three steps, the state of the connection and an export.
 - New status, changelog and token pages. The token left every other page.
+- The source is public on [GitHub](https://github.com/lucasmtes07-droid/spare).
 - The derivation, the root and the memo did not change. Seals from earlier versions stay valid.
 
 ## v2 devnet

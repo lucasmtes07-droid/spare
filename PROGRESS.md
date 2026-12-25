@@ -65,7 +65,6 @@ Done
 Known limits
 - `spare-keys` is not on npm: the owner must log in and publish. Until then the site serves the package file at `/pkg/`,
   and tells people not to install the bare name, which anyone could register.
-- The repository is not public yet, so "Source" leads to the SDK page.
 - SPARE roots do not include the wallet address, unlike the official registry. The docs say so.
 
 ## Next
