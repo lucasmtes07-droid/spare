@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { content } from './scripts/content';
 
 /** Serves /api/*.ts in development the way Vercel does: exported GET and POST functions. */
 const localApi = (): Plugin => ({
@@ -35,5 +36,5 @@ const absoluteImage = (): Plugin => ({
 
 export default defineConfig(({ mode }) => {
   Object.assign(process.env, loadEnv(mode, process.cwd(), ''), process.env);
-  return { plugins: [react(), localApi(), absoluteImage()], worker: { format: 'es' }, build: { chunkSizeWarningLimit: 900 } };
+  return { plugins: [content(), react(), localApi(), absoluteImage()], worker: { format: 'es' }, build: { chunkSizeWarningLimit: 900 } };
 });
