@@ -1,6 +1,7 @@
-docs
+/docs
 .claude
-scripts
+/scripts/*.mjs
 node_modules
 dist
+/public/pkg
 .env*
