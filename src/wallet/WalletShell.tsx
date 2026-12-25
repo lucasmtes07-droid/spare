@@ -8,14 +8,14 @@ import { NETWORK } from '../config';
 /** Our own relay: it holds the RPC key and passes only the calls this site makes. */
 const RPC_URL = `${location.origin}/api/rpc`;
 
-// A throwaway in-memory wallet for local devnet tests: /make?burner. Compiled out of production builds.
+// A throwaway in-memory wallet for local devnet tests: /app?burner. Compiled out of production builds.
 const extraWallets: Adapter[] = [];
 if (import.meta.env.DEV && NETWORK === 'devnet' && new URLSearchParams(location.search).has('burner')) {
   const { UnsafeBurnerWalletAdapter } = await import('@solana/wallet-adapter-unsafe-burner');
   extraWallets.push(new UnsafeBurnerWalletAdapter());
 }
 
-/** Everything that needs a wallet. Loaded only on the pages that use one. */
+/** Everything that needs a wallet. Loaded only by the app. */
 export function WalletShell() {
   // Phantom, Solflare and Backpack register themselves through the Wallet Standard.
   const wallets = useMemo(() => extraWallets, []);

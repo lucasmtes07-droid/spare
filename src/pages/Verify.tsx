@@ -6,9 +6,11 @@ import { WalletBar } from '../wallet/WalletBar';
 import { signDerivationMessage } from '../wallet/signature';
 import { useKeyring } from '../wallet/useKeyring';
 import { announce } from '../live';
+import { useTitle } from '../shell/Shell';
 import { messageOf } from '../wallet/errors';
 
 export function Verify() {
+  useTitle('Verify a seal');
   const { publicKey, signMessage } = useWallet();
   const { keyring, forge, forget } = useKeyring();
   const [input, setInput] = useState('');
@@ -39,10 +41,10 @@ export function Verify() {
   const latest = result?.seals[0];
   const owner = !!result && connected === result.address;
   return (
-    <main className="page">
-      <h1>Verify a seal.</h1>
+    <div className="verify">
+      <h1>Verify a seal</h1>
       <form onSubmit={lookup}>
-        <label>Wallet address ({NETWORK})<input value={input} onChange={(e) => setInput(e.target.value)} spellCheck={false} autoComplete="off" /></label>
+        <label>Wallet address<input value={input} onChange={(e) => setInput(e.target.value)} spellCheck={false} autoComplete="off" /></label>
         <button disabled={busy || !input.trim()}>Read the chain</button>
       </form>
       {result && !latest && <p>No SPARE seal found{result.complete ? '.' : ' in the latest 5,000 transactions. Older ones were not checked.'}</p>}
@@ -65,6 +67,6 @@ export function Verify() {
         </section>
       )}
       {error && <p role="alert">{error}</p>}
-    </main>
+    </div>
   );
 }

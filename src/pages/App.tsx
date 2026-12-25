@@ -1,18 +1,48 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useConnection, useWallet } from '@solana/wallet-adapter-react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { DERIVATION_MESSAGE, memoPayload } from 'spare-keys';
 import { DemoNotice, Workbench } from '../bench/Workbench';
 import { useBench } from '../bench/useBench';
-import { useConnection, useWallet } from '@solana/wallet-adapter-react';
-import { Link } from 'react-router-dom';
-import { DERIVATION_MESSAGE, memoPayload } from 'spare-keys';
+import { NETWORK, NETWORK_NAME, save, shareUrl, short, txUrl } from '../config';
 import { buildExport } from '../core/export';
-import { NETWORK, save, shareUrl, txUrl } from '../config';
+import { announce } from '../live';
+import { useTitle } from '../shell/Shell';
 import { WalletBar } from '../wallet/WalletBar';
-import { signTwice } from '../wallet/signature';
 import { sealRoot } from '../wallet/chain';
 import { messageOf } from '../wallet/errors';
-import { announce } from '../live';
+import { signTwice } from '../wallet/signature';
 
-export function Make() {
+/** Around both tools: which one, which network, which wallet. */
+export function AppFrame() {
+  const { publicKey, connecting, wallet, disconnect } = useWallet(), address = publicKey?.toBase58();
+  return (
+    <main className="app">
+      <div className="appbar">
+        <nav aria-label="App"><NavLink to="/app" end>Seal</NavLink><NavLink to="/app/verify">Verify</NavLink></nav>
+        <p className={address ? 'state on' : 'state'} data-testid="connection">
+          {address ? <>{wallet?.adapter.name} connected <code title={address}>{short(address)}</code></> : connecting ? 'Connecting' : 'No wallet connected'}
+        </p>
+        <p className="net">Solana {NETWORK_NAME}</p>
+        {address && <button className="plain" onClick={() => void disconnect()}>Disconnect</button>}
+      </div>
+      <Outlet />
+    </main>
+  );
+}
+
+function Step({ n, now, title, summary, children }: { n: number; now: number; title: string; summary?: ReactNode; children?: ReactNode }) {
+  const state = n < now ? 'done' : n === now ? 'now' : 'later';
+  return (
+    <li className={state} aria-current={state === 'now' ? 'step' : undefined}>
+      <span className="mark" aria-hidden="true">{n}</span>
+      <div><h2>{title}</h2>{state === 'done' && summary && <p>{summary}</p>}{state === 'now' && children}</div>
+    </li>
+  );
+}
+
+export function SealApp() {
+  useTitle('Seal a spare key');
   const { connection } = useConnection();
   const { publicKey, signMessage, signTransaction, wallets } = useWallet();
   const noWallet = !wallets.some((w) => w.readyState === 'Installed' || w.readyState === 'Loadable');
@@ -67,59 +97,71 @@ export function Make() {
   };
   const image = () => act(async () => { if (keyring) save(await (await import('../share')).shareCard(keyring.root), `spare-${keyring.root.slice(0, 8)}.png`); });
 
-  const working = phase === 'forging' || phase === 'pressing';
-  const title = working ? (phase === 'forging' ? 'Forging.' : 'Into the press.') : phase === 'ready' ? (sealed ? 'Sealed.' : demo ? 'Three keys, one root.' : 'This is your root.') : address ? 'Sign one message.' : 'Connect your wallet.';
+  const working = phase === 'forging' || phase === 'pressing', ready = phase === 'ready' && keyring;
+  const now = sealed ? 4 : ready ? 3 : address || demo ? 2 : 1;
+  const Messages = () => <>
+    <p role="status">{status}</p>
+    {error && <p role="alert">{error}</p>}
+    {error && sent && !sealed && <p><a href={txUrl(sent)}>See the transaction</a></p>}
+  </>;
   return (
-    <main className="make">
-      <Workbench bench={bench}>
-        <h1>{title}</h1>
-        <div>
-          {phase === 'idle' && !address && <>
-            <p>SPARE never asks for a seed phrase or a private key. If a site does, leave.</p>
-            <WalletBar />
-            <button className={noWallet ? undefined : 'plain'} disabled={busy} onClick={tryDemo}>Forge a demo key without a wallet</button>
-          </>}
+    <Workbench bench={bench}>
+      <h1>Seal a spare key</h1>
+      <ol className="steps">
+        <Step n={1} now={now} title="Connect" summary={demo ? 'Skipped for the demo.' : address && <code>{short(address, 6, 6)}</code>}>
+          <p>SPARE never asks for a seed phrase or a private key. If a site does, leave.</p>
+          <WalletBar />
+          <button className={noWallet ? undefined : 'plain'} disabled={busy} onClick={tryDemo}>Forge a demo key without a wallet</button>
+          <Messages />
+        </Step>
 
-          {phase === 'idle' && address && <>
-            <p>It is a message, not a transaction. It gives no access to your funds. Your three keys come from its signature.</p>
-            <blockquote>{DERIVATION_MESSAGE}</blockquote>
-            <button disabled={busy} onClick={make}>Make my spare key</button>
-            <p className="quiet">Your wallet asks twice, to check that you can rebuild your keys later.</p>
-            <WalletBar />
-          </>}
-
-          {demo && phase !== 'idle' && <DemoNotice />}
-          {working && <>
-            {!demo && <p>The times below are real. The sparks take longer.</p>}
+        <Step n={2} now={now} title="Derive" summary="Three key pairs, in this browser.">
+          {working ? <>
+            {demo ? <DemoNotice /> : <p>The times shown are real. The sparks take longer.</p>}
             <button className="plain" onClick={bench.skip}>Skip the show</button>
+          </> : <>
+            <p>Sign one message. It is not a transaction and gives no access to your funds. Your three keys come from its signature.</p>
+            <blockquote>{DERIVATION_MESSAGE}</blockquote>
+            <button disabled={busy} onClick={make}>Derive my keys</button>
+            <p className="quiet">Your wallet asks twice, to check that you can rebuild your keys later.</p>
           </>}
+          <Messages />
+        </Step>
 
-          {phase === 'ready' && keyring && <>
-            {demo && <button onClick={restart}>Now make the real one with your wallet</button>}
-            {!demo && !sealed && <>
-              <p><strong>This transaction only writes a memo. It cannot move your funds. Fee: ~0.000005 SOL.</strong> Your wallet may add a small priority fee.</p>
-              <blockquote data-testid="memo">{memoPayload(keyring.root)}</blockquote>
-              <button disabled={busy} onClick={seal}>Seal on Solana</button>
-            </>}
-            {sealed && <>
-              <code className="root" data-testid="root">{keyring.root}</code>
-              <p>Your root is on Solana{NETWORK === 'devnet' && ' devnet'}. <a href={txUrl(sent)}>See the transaction</a>, or <Link to="/verify">verify it</Link>.</p>
-              <a className="button" href={shareUrl(keyring.root)} target="_blank" rel="noreferrer">Post on X</a>
-              <button className="plain" disabled={busy} onClick={image}>Save the image</button>
-              <p className="quiet">X cannot attach the image for you. Save it, then add it to your post.</p>
-            </>}
-            <div className="tools">
-              <button className="plain" disabled={busy} onClick={() => act(prove)}>{proofs.length ? 'Prove it again' : 'Prove it'}</button>
-              {!demo && <button className="plain" disabled={busy} onClick={download}>Download public keys</button>}
-              {!demo && <button className="plain" disabled={busy} onClick={restart}>Forget keys</button>}
-            </div>
+        <Step n={3} now={now} title="Seal" summary="Confirmed by Solana.">
+          {demo ? <>
+            <DemoNotice />
+            <button onClick={restart}>Now make the real one with your wallet</button>
+          </> : keyring && <>
+            <p><strong>This transaction only writes a memo. It cannot move your funds. Fee: ~0.000005 SOL.</strong> Your wallet may add a small priority fee.</p>
+            <blockquote data-testid="memo">{memoPayload(keyring.root)}</blockquote>
+            <button disabled={busy} onClick={seal}>Seal on Solana</button>
           </>}
+          <Messages />
+        </Step>
+      </ol>
 
-          <p role="status">{status}</p>
-          {error && <p role="alert">{error}</p>}
-          {error && sent && !sealed && <p><a href={txUrl(sent)}>See the transaction</a></p>}
+      {sealed && keyring && <section className="result" aria-labelledby="sealed">
+        <h2 id="sealed">Sealed</h2>
+        <dl>
+          <div><dt>Root</dt><dd><code data-testid="root">{keyring.root}</code></dd></div>
+          <div><dt>Transaction</dt><dd><a href={txUrl(sent)}>{short(sent, 8, 8)} on Solscan</a></dd></div>
+          <div><dt>Network</dt><dd>Solana {NETWORK_NAME}</dd></div>
+        </dl>
+        <button onClick={download}>Export public keys</button>
+        <div className="tools">
+          <a className="link" href={shareUrl(keyring.root)} target="_blank" rel="noreferrer">Post on X</a>
+          <button className="plain" disabled={busy} onClick={image}>Save the image</button>
+          <Link className="link" to="/app/verify">Verify it</Link>
         </div>
-      </Workbench>
-    </main>
+        <Messages />
+      </section>}
+
+      {ready && <div className="tools">
+        <button className="plain" disabled={busy} onClick={() => act(prove)}>{proofs.length ? 'Prove it again' : 'Prove it'}</button>
+        {!demo && !sealed && <button className="plain" disabled={busy} onClick={download}>Export public keys</button>}
+        {!demo && <button className="plain" disabled={busy} onClick={restart}>Forget keys</button>}
+      </div>}
+    </Workbench>
   );
 }

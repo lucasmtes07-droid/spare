@@ -6,7 +6,7 @@ import { messageOf } from './errors';
 const LINKS = [['Phantom', 'https://phantom.com'], ['Solflare', 'https://solflare.com'], ['Backpack', 'https://backpack.app']];
 
 export function WalletBar() {
-  const { wallets, wallet, select, connect, connected, connecting, disconnect, publicKey } = useWallet();
+  const { wallets, wallet, select, connect, connected, connecting } = useWallet();
   const [error, setError] = useState('');
   const ready = wallets.filter((w) => w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable);
 
@@ -18,14 +18,7 @@ export function WalletBar() {
     else select(name);
   };
 
-  if (connected && publicKey) {
-    return (
-      <div className="wallet">
-        <p>Connected: <code>{publicKey.toBase58()}</code></p>
-        <button className="plain" onClick={() => void disconnect()}>Disconnect</button>
-      </div>
-    );
-  }
+  if (connected) return null; // The app bar shows the wallet.
   return (
     <div className="wallet">
       {ready.map(({ adapter }) => (
